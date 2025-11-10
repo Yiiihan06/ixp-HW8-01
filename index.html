@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Text Customization</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            background: #ffffff;
+            color: #000000;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .screen {
+            width: 100%;
+            max-width: 600px;
+            height: 100vh;
+            max-height: 900px;
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Screen 1 - Input */
+        .input-container {
+            width: 100%;
+            max-width: 360px;
+            margin-bottom: 80px;
+        }
+
+        .text-input {
+            width: 100%;
+            height: 48px;
+            border: 2px solid #000;
+            background: #fff;
+            padding: 0 16px;
+            font-size: 18px;
+            outline: none;
+            transition: all 0.2s ease-out;
+        }
+
+        .text-input:focus {
+            border-width: 3px;
+            transform: scale(1.02);
+        }
+
+        .error-message {
+            color: #FF0000;
+            margin-top: 24px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .error-message.show {
+            opacity: 1;
+        }
+
+        .confirm-btn {
+            width: 56px;
+            height: 56px;
+            border: 2px solid #000;
+            background: #000;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.15s ease-out;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .confirm-btn:active {
+            transform: scale(0.95);
+            background: #333;
+            border-color: #333;
+        }
+
+        .confirm-label {
+            display: none;
+        }
+
+        .button-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: absolute;
+            bottom: 60px;
+        }
+
+        /* Screen 2 - 3D Text */
+        #canvas-container {
+            width: 100%;
+            height: 400px;
+            position: relative;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        #canvas-container-3 {
+            width: 100%;
+            height: 400px;
+            position: relative;
+            cursor: grab;
+        }
+
+        #canvas-container-3:active {
+            cursor: grabbing;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        .sliders-container {
+            width: 100%;
+            max-width: 300px;
+            margin-top: 40px;
+        }
+
+        .slider-group {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .slider-label {
+            font-size: 14px;
+            width: 60px;
+        }
+
+        .slider {
+            width: 200px;
+            height: 2px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #000;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #fff;
+            border: 2px solid #000;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .slider::-webkit-slider-thumb:active {
+            transform: scale(1.2);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #fff;
+            border: 2px solid #000;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        /* Screen 3 - Color Selection */
+        .color-circle {
+            width: 128px;
+            height: 128px;
+            border-radius: 50%;
+            position: absolute;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            transform: scale(0);
+        }
+
+        .color-circle.spawned {
+            transform: scale(1);
+        }
+
+        .color-circle:active {
+            transform: scale(1.3);
+        }
+
+        /* Screen 4 - Style Gallery */
+        .style-container {
+            width: 100%;
+            height: 500px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .style-slide {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.3s ease-in-out;
+        }
+
+        .style-background {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.05;
+        }
+
+        .pagination-dots {
+            display: flex;
+            gap: 12px;
+            position: absolute;
+            bottom: 140px;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border: 1px solid #000;
+            border-radius: 50%;
+            background: #fff;
+            transition: background 0.3s ease;
+        }
+
+        .dot.active {
+            background: #000;
+        }
+
+        .again-btn {
+            padding: 12px 24px;
+            border: 2px solid #000;
+            background: #fff;
+            cursor: pointer;
+            font-size: 14px;
+            opacity: 0;
+            transition: all 0.2s ease;
+        }
+
+        .again-btn.show {
+            opacity: 1;
+        }
+
+        .again-btn:active {
+            transform: scale(0.95);
+        }
+
+        .back-btn {
+            padding: 12px 24px;
+            border: 2px solid #000;
+            background: #fff;
+            cursor: pointer;
+            font-size: 14px;
+            opacity: 0;
+            transition: all 0.2s ease;
+            margin-top: 10px;
+        }
+
+        .back-btn.show {
+            opacity: 1;
+        }
+
+        .back-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Pixelation effect overlay */
+        .pixelation-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 10;
+            background-image:
+                repeating-linear-gradient(0deg,
+                    transparent 0px,
+                    transparent 4px,
+                    rgba(255,255,255,0.05) 4px,
+                    rgba(255,255,255,0.05) 8px),
+                repeating-linear-gradient(90deg,
+                    transparent 0px,
+                    transparent 4px,
+                    rgba(0,0,0,0.1) 4px,
+                    rgba(0,0,0,0.1) 8px);
+            mix-blend-mode: multiply;
+        }
+
+        .pixelation-overlay.active {
+            opacity: 1;
+        }
+
+        /* Enhanced pixel style background */
+        .pixel-bg {
+            background-image:
+                repeating-linear-gradient(0deg, #000 0px, transparent 1px, transparent 4px, #000 5px),
+                repeating-linear-gradient(90deg, #000 0px, transparent 1px, transparent 4px, #000 5px);
+            background-size: 5px 5px;
+        }
+
+        /* Pixel shader effect */
+        .pixel-shader {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+
+        .neon-bg {
+            background: radial-gradient(circle at center, transparent 30%, rgba(0,0,0,0.1) 100%);
+            animation: neonPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes neonPulse {
+            0%, 100% { opacity: 0.05; }
+            50% { opacity: 0.15; }
+        }
+
+        .hologram-bg {
+            background: linear-gradient(180deg,
+                transparent 0%,
+                rgba(0,255,255,0.03) 25%,
+                transparent 50%,
+                rgba(255,0,255,0.03) 75%,
+                transparent 100%);
+            animation: hologramScan 3s linear infinite;
+        }
+
+        @keyframes hologramScan {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100%); }
+        }
+
+        .glitch-bg::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: rgba(0,0,0,0.1);
+            animation: glitchLine 4s linear infinite;
+        }
+
+        @keyframes glitchLine {
+            0% { top: 10%; transform: scaleX(1); }
+            10% { top: 30%; transform: scaleX(0.5); }
+            20% { top: 50%; transform: scaleX(1.5); }
+            30% { top: 70%; transform: scaleX(0.7); }
+            40% { top: 90%; transform: scaleX(1); }
+            100% { top: 10%; transform: scaleX(1); }
+        }
+
+        .wireframe-bg {
+            background-image:
+                linear-gradient(rgba(0,0,0,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,0,0,0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: wireframeMove 10s linear infinite;
+        }
+
+        @keyframes wireframeMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 50px 50px; }
+        }
+
+        .plasma-bg {
+            background:
+                radial-gradient(circle at 20% 50%, rgba(120,0,255,0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 50%, rgba(255,0,120,0.1) 0%, transparent 50%),
+                radial-gradient(circle at 50% 20%, rgba(0,255,120,0.1) 0%, transparent 50%);
+            animation: plasmaFlow 5s ease-in-out infinite;
+        }
+
+        @keyframes plasmaFlow {
+            0%, 100% { filter: hue-rotate(0deg); }
+            50% { filter: hue-rotate(180deg); }
+        }
+
+        .matrix-bg {
+            background:
+                linear-gradient(0deg, rgba(0,255,0,0.02) 0%, transparent 50%),
+                linear-gradient(180deg, rgba(0,255,0,0.02) 0%, transparent 50%);
+            animation: matrixFlow 8s linear infinite;
+        }
+
+        @keyframes matrixFlow {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 100px; }
+        }
+
+        .crystalline-bg {
+            background:
+                linear-gradient(60deg, transparent 45%, rgba(0,0,0,0.02) 50%, transparent 55%),
+                linear-gradient(-60deg, transparent 45%, rgba(0,0,0,0.02) 50%, transparent 55%);
+            background-size: 30px 30px;
+            animation: crystallineShimmer 4s ease-in-out infinite;
+        }
+
+        @keyframes crystallineShimmer {
+            0%, 100% { opacity: 0.05; filter: brightness(1); }
+            50% { opacity: 0.1; filter: brightness(1.2); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Screen 1: Input -->
+    <div class="screen active" id="screen1">
+        <div class="input-container">
+            <input type="text" class="text-input" id="nameInput" placeholder="Enter your name">
+            <div class="error-message" id="errorMsg">Please enter valid information.</div>
+        </div>
+        <div class="button-container">
+            <button class="confirm-btn" id="confirmInput">Next</button>
+        </div>
+    </div>
+
+    <!-- Screen 2: 3D Text -->
+    <div class="screen" id="screen2">
+        <div id="canvas-container"></div>
+        <div class="sliders-container">
+            <div class="slider-group">
+                <span class="slider-label">Size</span>
+                <input type="range" class="slider" id="sizeSlider" min="48" max="120" value="72">
+            </div>
+            <div class="slider-group">
+                <span class="slider-label">Weight</span>
+                <input type="range" class="slider" id="weightSlider" min="100" max="900" step="100" value="400">
+            </div>
+            <div class="slider-group">
+                <span class="slider-label">Shadow</span>
+                <input type="range" class="slider" id="shadowSlider" min="0" max="100" value="50">
+            </div>
+        </div>
+        <div class="button-container">
+            <button class="confirm-btn" id="confirm3D">Next</button>
+        </div>
+    </div>
+
+    <!-- Screen 3: Color Selection -->
+    <div class="screen" id="screen3">
+        <div id="canvas-container-2"></div>
+        <div class="button-container">
+            <button class="confirm-btn" id="confirmColor">Next</button>
+        </div>
+    </div>
+
+    <!-- Screen 4: Style Gallery -->
+    <div class="screen" id="screen4">
+        <div class="style-container" id="styleContainer">
+            <div class="style-slide" data-style="pixel">
+                <div class="style-background pixel-bg"></div>
+                <div class="pixelation-overlay" id="pixelOverlay"></div>
+                <div id="canvas-container-3"></div>
+            </div>
+        </div>
+        <div class="pagination-dots">
+            <div class="dot active"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+        </div>
+        <div class="button-container">
+            <button class="confirm-btn" id="confirmStyle">Next</button>
+            <button class="again-btn" id="againBtn">Again</button>
+            <button class="back-btn" id="backBtn">Back</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Audio Context for sounds
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(frequency, duration, type = 'sine', volume = 0.1) {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.type = type;
+            oscillator.frequency.value = frequency;
+            gainNode.gain.value = volume;
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration / 1000);
+
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + duration / 1000);
+        }
+
+        // Sound effect presets
+        const sounds = {
+            typing: () => {
+                playSound(800 + Math.random() * 400, 30, 'sine', 0.05);
+            },
+            buttonClick: () => {
+                playSound(600, 30, 'square', 0.1);
+                setTimeout(() => playSound(800, 30, 'square', 0.08), 30);
+            },
+            error: () => {
+                playSound(200, 100, 'sawtooth', 0.15);
+                setTimeout(() => playSound(150, 150, 'sawtooth', 0.1), 100);
+            },
+            sliderMove: () => {
+                playSound(400 + Math.random() * 200, 20, 'triangle', 0.03);
+            },
+            rotate3D: () => {
+                playSound(300 + Math.random() * 100, 15, 'sine', 0.02);
+            },
+            circleSpawn: () => {
+                playSound(1000 + Math.random() * 500, 200, 'sine', 0.08);
+            },
+            colorSelect: () => {
+                playSound(800, 50, 'sine', 0.1);
+                setTimeout(() => playSound(1200, 80, 'sine', 0.08), 50);
+                setTimeout(() => playSound(1600, 100, 'sine', 0.06), 130);
+            },
+            bounce: () => {
+                playSound(800 + Math.random() * 200, 50, 'sine', 0.1);
+            },
+            swipe: () => {
+                playSound(500, 80, 'triangle', 0.08);
+                setTimeout(() => playSound(400, 60, 'triangle', 0.05), 80);
+            },
+            celebration: () => {
+                playSound(523, 150, 'sine', 0.15); // C
+                setTimeout(() => playSound(659, 150, 'sine', 0.15), 150); // E
+                setTimeout(() => playSound(784, 200, 'sine', 0.15), 300); // G
+                setTimeout(() => playSound(1047, 300, 'sine', 0.1), 500); // High C
+            },
+            screenTransition: () => {
+                playSound(400, 100, 'triangle', 0.08);
+                setTimeout(() => playSound(600, 150, 'triangle', 0.06), 100);
+            }
+        };
+
+        // Screen management
+        let currentScreen = 1;
+        let userName = '';
+        let selectedColor = '#000000';
+        let currentStyle = 0;
+
+        const screens = document.querySelectorAll('.screen');
+
+        function showScreen(screenNumber) {
+            screens.forEach(screen => screen.classList.remove('active'));
+            document.getElementById(`screen${screenNumber}`).classList.add('active');
+            currentScreen = screenNumber;
+
+            if (screenNumber === 2) {
+                init3DText();
+            } else if (screenNumber === 3) {
+                initColorScreen();
+            } else if (screenNumber === 4) {
+                initStyleGallery();
+            }
+        }
+
+        // Screen 1: Input handling
+        const nameInput = document.getElementById('nameInput');
+        const confirmInput = document.getElementById('confirmInput');
+        const errorMsg = document.getElementById('errorMsg');
+
+        // Typing sound effect
+        let lastTypingTime = 0;
+        nameInput.addEventListener('input', () => {
+            const now = Date.now();
+            if (now - lastTypingTime > 50) {
+                sounds.typing();
+                lastTypingTime = now;
+            }
+        });
+
+        // Focus sound
+        nameInput.addEventListener('focus', () => {
+            playSound(400, 50, 'sine', 0.05);
+        });
+
+        confirmInput.addEventListener('click', () => {
+            if (nameInput.value.trim() === '') {
+                sounds.error();
+                errorMsg.classList.add('show');
+                setTimeout(() => {
+                    errorMsg.classList.remove('show');
+                }, 3000);
+            } else {
+                sounds.buttonClick();
+                userName = nameInput.value.trim();
+                setTimeout(() => {
+                    sounds.screenTransition();
+                    showScreen(2);
+                }, 100);
+            }
+        });
+
+        // Three.js setup for 3D text
+        let scene, camera, renderer, textMesh, font;
+        let isDragging = false;
+        let previousMouseX = 0;
+        let previousMouseY = 0;
+        let rotationSpeed = 0.005;
+        let momentumX = 0;
+        let momentumY = 0;
+
+        function init3DText() {
+            const container = document.getElementById('canvas-container');
+            container.innerHTML = '';
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xffffff);
+
+            camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.z = 5;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.4);
+            directionalLight.position.set(5, 10, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.camera.near = 0.1;
+            directionalLight.shadow.camera.far = 50;
+            directionalLight.shadow.camera.left = -10;
+            directionalLight.shadow.camera.right = 10;
+            directionalLight.shadow.camera.top = 10;
+            directionalLight.shadow.camera.bottom = -10;
+            scene.add(directionalLight);
+
+            // Ground plane for shadow
+            const groundGeometry = new THREE.PlaneGeometry(20, 20);
+            const groundMaterial = new THREE.ShadowMaterial({ opacity: 0.5 });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // Store ground reference for shadow updates
+            window.shadowGround = ground;
+
+            // Create 3D text
+            const loader = new THREE.FontLoader();
+            loader.load('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/fonts/helvetiker_regular.typeface.json', function(loadedFont) {
+                font = loadedFont;
+                createText();
+            });
+
+            // Mouse interaction
+            container.addEventListener('mousedown', onMouseDown);
+            container.addEventListener('mousemove', onMouseMove);
+            container.addEventListener('mouseup', onMouseUp);
+            container.addEventListener('mouseleave', onMouseUp);
+
+            // Touch interaction
+            container.addEventListener('touchstart', onTouchStart);
+            container.addEventListener('touchmove', onTouchMove);
+            container.addEventListener('touchend', onTouchEnd);
+
+            animate();
+        }
+
+        function createText() {
+            if (textMesh) {
+                scene.remove(textMesh);
+            }
+
+            const weightValue = parseFloat(document.getElementById('weightSlider').value);
+            const bevelThickness = 0.01 + (weightValue - 100) / 900 * 0.1; // 0.01 to 0.11
+            const bevelSize = 0.01 + (weightValue - 100) / 900 * 0.05; // 0.01 to 0.06
+
+            const textGeometry = new THREE.TextGeometry(userName, {
+                font: font,
+                size: parseFloat(document.getElementById('sizeSlider').value) / 50,
+                height: 0.1 + (weightValue - 100) / 900 * 0.3, // 0.1 to 0.4
+                curveSegments: 12,
+                bevelEnabled: true,
+                bevelThickness: bevelThickness,
+                bevelSize: bevelSize,
+                bevelSegments: 5
+            });
+
+            textGeometry.center();
+
+            const textMaterial = new THREE.MeshPhongMaterial({
+                color: selectedColor,
+                specular: 0x111111,
+                shininess: 100
+            });
+
+            textMesh = new THREE.Mesh(textGeometry, textMaterial);
+            textMesh.castShadow = true;
+            scene.add(textMesh);
+        }
+
+        function onMouseDown(event) {
+            isDragging = true;
+            previousMouseX = event.clientX;
+            previousMouseY = event.clientY;
+            momentumX = 0;
+            momentumY = 0;
+        }
+
+        function onMouseMove(event) {
+            if (isDragging && textMesh) {
+                const deltaX = event.clientX - previousMouseX;
+                const deltaY = event.clientY - previousMouseY;
+
+                textMesh.rotation.y += deltaX * 0.01;
+                textMesh.rotation.x += deltaY * 0.01;
+
+                momentumX = deltaX * 0.01;
+                momentumY = deltaY * 0.01;
+
+                // Rotation sound effect with throttling
+                const now = Date.now();
+                if (!this.lastRotateSound || now - this.lastRotateSound > 50) {
+                    sounds.rotate3D();
+                    this.lastRotateSound = now;
+                }
+
+                previousMouseX = event.clientX;
+                previousMouseY = event.clientY;
+            }
+        }
+
+        function onMouseUp() {
+            isDragging = false;
+        }
+
+        function onTouchStart(event) {
+            isDragging = true;
+            previousMouseX = event.touches[0].clientX;
+            previousMouseY = event.touches[0].clientY;
+            momentumX = 0;
+            momentumY = 0;
+        }
+
+        function onTouchMove(event) {
+            if (isDragging && textMesh) {
+                const deltaX = event.touches[0].clientX - previousMouseX;
+                const deltaY = event.touches[0].clientY - previousMouseY;
+
+                textMesh.rotation.y += deltaX * 0.01;
+                textMesh.rotation.x += deltaY * 0.01;
+
+                momentumX = deltaX * 0.01;
+                momentumY = deltaY * 0.01;
+
+                previousMouseX = event.touches[0].clientX;
+                previousMouseY = event.touches[0].clientY;
+            }
+        }
+
+        function onTouchEnd() {
+            isDragging = false;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (textMesh && !isDragging) {
+                // Auto rotation only for screens 2 and 3, or screen 4 when not in certain styles
+                if (currentScreen === 2 || currentScreen === 3) {
+                    textMesh.rotation.y += rotationSpeed;
+                }
+
+                // Apply momentum after drag
+                if (Math.abs(momentumX) > 0.001 || Math.abs(momentumY) > 0.001) {
+                    textMesh.rotation.y += momentumX;
+                    textMesh.rotation.x += momentumY;
+                    momentumX *= 0.95; // Damping
+                    momentumY *= 0.95; // Damping
+                }
+            }
+
+            if (renderer) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        // Sliders with sound
+        let lastSliderSound = 0;
+
+        document.getElementById('sizeSlider').addEventListener('input', (e) => {
+            const now = Date.now();
+            if (now - lastSliderSound > 30) {
+                sounds.sliderMove();
+                lastSliderSound = now;
+            }
+            if (font) createText();
+        });
+
+        document.getElementById('weightSlider').addEventListener('input', (e) => {
+            const now = Date.now();
+            if (now - lastSliderSound > 30) {
+                sounds.sliderMove();
+                lastSliderSound = now;
+            }
+            if (font) createText();
+        });
+
+        document.getElementById('shadowSlider').addEventListener('input', (e) => {
+            const now = Date.now();
+            if (now - lastSliderSound > 30) {
+                sounds.sliderMove();
+                lastSliderSound = now;
+            }
+            if (window.shadowGround) {
+                const opacity = parseFloat(e.target.value) / 100;
+                window.shadowGround.material.opacity = opacity;
+            }
+        });
+
+        document.getElementById('confirm3D').addEventListener('click', () => {
+            sounds.buttonClick();
+            setTimeout(() => {
+                sounds.screenTransition();
+                showScreen(3);
+            }, 100);
+        });
+
+        // Screen 3: Color Selection
+        let colorCircles = [];
+        const colors = ['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#00C7BE',
+                       '#007AFF', '#5856D6', '#AF52DE', '#FF2D55', '#8E8E93'];
+
+        function initColorScreen() {
+            const container = document.getElementById('canvas-container-2');
+            container.innerHTML = '';
+
+            // Copy the 3D text to this screen
+            if (renderer) {
+                container.appendChild(renderer.domElement);
+            }
+
+            setTimeout(() => {
+                spawnColorCircles();
+            }, 1000);
+        }
+
+        function spawnColorCircles() {
+            colors.forEach((color, index) => {
+                setTimeout(() => {
+                    createColorCircle(color);
+                }, index * 50);
+            });
+        }
+
+        function createColorCircle(color) {
+            const circle = document.createElement('div');
+            circle.className = 'color-circle';
+            circle.style.backgroundColor = color;
+            circle.style.left = Math.random() * (window.innerWidth - 128) + 'px';
+            circle.style.top = Math.random() * (window.innerHeight - 300) + 'px';
+
+            circle.addEventListener('click', () => {
+                selectedColor = color;
+                if (textMesh) {
+                    textMesh.material.color.setStyle(color);
+                }
+                sounds.colorSelect();
+            });
+
+            document.getElementById('screen3').appendChild(circle);
+            colorCircles.push({
+                element: circle,
+                x: parseFloat(circle.style.left),
+                y: parseFloat(circle.style.top),
+                vx: (Math.random() - 0.5) * 2,
+                vy: (Math.random() - 0.5) * 2
+            });
+
+            setTimeout(() => {
+                circle.classList.add('spawned');
+                sounds.circleSpawn();
+            }, 10);
+
+            animateCircles();
+        }
+
+        function animateCircles() {
+            colorCircles.forEach(circle => {
+                circle.x += circle.vx;
+                circle.y += circle.vy;
+
+                // Bounce off walls with sound
+                if (circle.x <= 0 || circle.x >= window.innerWidth - 128) {
+                    circle.vx *= -0.8;
+                    sounds.bounce();
+                }
+                if (circle.y <= 0 || circle.y >= window.innerHeight - 300) {
+                    circle.vy *= -0.8;
+                    sounds.bounce();
+                }
+
+                circle.x = Math.max(0, Math.min(window.innerWidth - 128, circle.x));
+                circle.y = Math.max(0, Math.min(window.innerHeight - 300, circle.y));
+
+                circle.element.style.left = circle.x + 'px';
+                circle.element.style.top = circle.y + 'px';
+            });
+
+            if (currentScreen === 3) {
+                requestAnimationFrame(animateCircles);
+            }
+        }
+
+        document.getElementById('confirmColor').addEventListener('click', () => {
+            sounds.buttonClick();
+            setTimeout(() => {
+                sounds.screenTransition();
+                showScreen(4);
+            }, 100);
+        });
+
+        // Screen 4: Style Gallery
+        const styles = ['neon', 'hologram', 'glitch', 'wireframe', 'plasma', 'matrix', 'crystalline'];
+        let styleIndex = 0;
+        let isStyleAnimating = true; // Track if style animation is active
+
+        function initStyleGallery() {
+            const container = document.getElementById('canvas-container-3');
+            if (renderer) {
+                container.appendChild(renderer.domElement);
+
+                // Add mouse interaction for Screen 4
+                container.addEventListener('mousedown', onMouseDown);
+                container.addEventListener('mousemove', onMouseMove);
+                container.addEventListener('mouseup', onMouseUp);
+                container.addEventListener('mouseleave', onMouseUp);
+
+                // Add touch interaction for Screen 4
+                container.addEventListener('touchstart', onTouchStart);
+                container.addEventListener('touchmove', onTouchMove);
+                container.addEventListener('touchend', onTouchEnd);
+            }
+            updateStyleBackground();
+        }
+
+        function updateStyleBackground() {
+            const styleContainer = document.querySelector('.style-slide');
+            const background = styleContainer.querySelector('.style-background');
+            const pixelOverlay = document.getElementById('pixelOverlay');
+
+            background.className = 'style-background';
+            background.classList.add(`${styles[styleIndex]}-bg`);
+
+            // Toggle pixelation overlay for pixel style
+            if (pixelOverlay) {
+                if (styles[styleIndex] === 'pixel') {
+                    pixelOverlay.classList.add('active');
+                } else {
+                    pixelOverlay.classList.remove('active');
+                }
+            }
+
+            // Update dots
+            document.querySelectorAll('.dot').forEach((dot, index) => {
+                dot.classList.toggle('active', index === styleIndex);
+            });
+
+            // Apply style to text with enhanced pixelation
+            if (textMesh) {
+                // Reset previous effects
+                textMesh.material.wireframe = false;
+                textMesh.rotation.z = 0;
+                textMesh.position.set(0, 0, 0); // Reset position
+                isStyleAnimating = true; // Enable style animations
+
+                // Convert selected color to HSL for brightness manipulation
+                const baseColor = new THREE.Color(selectedColor);
+                const hsl = {};
+                baseColor.getHSL(hsl);
+
+                switch(styles[styleIndex]) {
+                    case 'neon':
+                        // Glowing wireframe - bright version
+                        textMesh.material.wireframe = true;
+                        const neonColor = new THREE.Color();
+                        neonColor.setHSL(hsl.h, hsl.s, Math.min(hsl.l * 1.3, 0.9)); // 130% brightness (capped)
+                        textMesh.material.color = neonColor;
+                        textMesh.material.emissive = baseColor;
+                        textMesh.material.emissiveIntensity = 0.5;
+                        // Add pulsing animation
+                        const pulseNeon = () => {
+                            if (styleIndex === 0 && textMesh && isStyleAnimating && !isDragging) {
+                                textMesh.material.emissiveIntensity = 0.3 + Math.sin(Date.now() * 0.003) * 0.2;
+                                requestAnimationFrame(pulseNeon);
+                            }
+                        };
+                        pulseNeon();
+                        break;
+
+                    case 'hologram':
+                        // Holographic effect - lighter, translucent version
+                        textMesh.material.wireframe = false;
+                        textMesh.material.transparent = true;
+                        textMesh.material.opacity = 0.9;
+                        const holoColor = new THREE.Color();
+                        holoColor.setHSL(hsl.h, hsl.s * 0.7, Math.min(hsl.l * 1.5, 0.95)); // Lighter and less saturated
+                        textMesh.material.color = holoColor;
+                        textMesh.material.emissive = holoColor;
+                        textMesh.material.emissiveIntensity = 0.2;
+                        // Add floating animation
+                        const floatHologram = () => {
+                            if (styleIndex === 1 && textMesh && isStyleAnimating && !isDragging) {
+                                textMesh.position.y = Math.sin(Date.now() * 0.001) * 0.1;
+                                textMesh.material.opacity = 0.8 + Math.sin(Date.now() * 0.002) * 0.2;
+                                requestAnimationFrame(floatHologram);
+                            }
+                        };
+                        floatHologram();
+                        break;
+
+                    case 'glitch':
+                        // Glitch effect - flickering brightness
+                        const glitchColor = new THREE.Color();
+                        textMesh.material.color = baseColor;
+                        textMesh.material.emissive = new THREE.Color(0x000000);
+                        const glitchEffect = () => {
+                            if (styleIndex === 2 && textMesh && isStyleAnimating && !isDragging) {
+                                // Brightness glitch
+                                const glitchBrightness = Math.random() > 0.9 ? hsl.l * 1.5 : hsl.l;
+                                glitchColor.setHSL(hsl.h, hsl.s, Math.min(glitchBrightness, 1));
+                                textMesh.material.color = glitchColor;
+
+                                // Position glitch
+                                if (Math.random() > 0.95) {
+                                    textMesh.position.x = (Math.random() - 0.5) * 0.1;
+                                    setTimeout(() => {
+                                        if (textMesh) textMesh.position.x = 0;
+                                    }, 50);
+                                }
+                                requestAnimationFrame(glitchEffect);
+                            }
+                        };
+                        glitchEffect();
+                        break;
+
+                    case 'wireframe':
+                        // Pure wireframe - high contrast version
+                        textMesh.material.wireframe = true;
+                        const wireColor = new THREE.Color();
+                        wireColor.setHSL(hsl.h, hsl.s, hsl.l < 0.5 ? 0.1 : 0.9); // Very dark or very light
+                        textMesh.material.color = wireColor;
+                        textMesh.material.emissive = new THREE.Color(0x000000);
+                        textMesh.material.emissiveIntensity = 0;
+                        const rotateWireframe = () => {
+                            if (styleIndex === 3 && textMesh && isStyleAnimating && !isDragging) {
+                                textMesh.rotation.x += 0.005;
+                                textMesh.rotation.z += 0.003;
+                                requestAnimationFrame(rotateWireframe);
+                            }
+                        };
+                        rotateWireframe();
+                        break;
+
+                    case 'plasma':
+                        // Plasma - animated brightness waves
+                        const plasmaColor = new THREE.Color();
+                        textMesh.material.emissive = baseColor;
+                        const plasmaEffect = () => {
+                            if (styleIndex === 4 && textMesh && isStyleAnimating) {
+                                const time = Date.now() * 0.001;
+                                const brightnessPulse = 0.5 + Math.sin(time) * 0.3; // Oscillate brightness
+                                plasmaColor.setHSL(hsl.h, hsl.s, hsl.l * brightnessPulse);
+                                textMesh.material.color = plasmaColor;
+                                textMesh.material.emissiveIntensity = 0.2 + Math.sin(time * 2) * 0.1;
+                                requestAnimationFrame(plasmaEffect);
+                            }
+                        };
+                        plasmaEffect();
+                        break;
+
+                    case 'matrix':
+                        // Matrix - terminal green tint mixed with selected color
+                        const matrixColor = new THREE.Color();
+                        // Blend with green but keep hue influence
+                        const greenBlend = 0.3; // 30% green, 70% original hue
+                        const matrixHue = hsl.h * (1 - greenBlend) + (120/360) * greenBlend;
+                        matrixColor.setHSL(matrixHue, hsl.s * 0.8, hsl.l * 0.8);
+                        textMesh.material.color = matrixColor;
+                        textMesh.material.emissive = matrixColor;
+                        textMesh.material.emissiveIntensity = 0.1;
+                        const matrixEffect = () => {
+                            if (styleIndex === 5 && textMesh && isStyleAnimating) {
+                                textMesh.material.opacity = 0.8 + Math.random() * 0.2;
+                                // Occasional brightness spike
+                                if (Math.random() > 0.95) {
+                                    const brightMatrix = new THREE.Color();
+                                    brightMatrix.setHSL(matrixHue, hsl.s * 0.8, Math.min(hsl.l * 1.5, 1));
+                                    textMesh.material.color = brightMatrix;
+                                    setTimeout(() => {
+                                        textMesh.material.color = matrixColor;
+                                    }, 100);
+                                }
+                                setTimeout(() => requestAnimationFrame(matrixEffect), 100);
+                            }
+                        };
+                        matrixEffect();
+                        break;
+
+                    case 'crystalline':
+                        // Crystal/diamond - sparkling brightness variations
+                        textMesh.material.transparent = true;
+                        textMesh.material.opacity = 0.7;
+                        textMesh.material.reflectivity = 1;
+                        const crystalColor = new THREE.Color();
+                        const crystallineEffect = () => {
+                            if (styleIndex === 6 && textMesh && isStyleAnimating) {
+                                if (!isDragging) {
+                                    textMesh.rotation.y += 0.01;
+                                }
+                                // Shimmer effect with brightness variation
+                                const shimmer = 0.8 + Math.sin(Date.now() * 0.001) * 0.2;
+                                crystalColor.setHSL(hsl.h, hsl.s * 0.9, Math.min(hsl.l * shimmer * 1.2, 0.95));
+                                textMesh.material.color = crystalColor;
+                                textMesh.material.opacity = 0.6 + Math.sin(Date.now() * 0.001) * 0.2;
+                                textMesh.material.emissive = crystalColor;
+                                textMesh.material.emissiveIntensity = 0.1 * shimmer;
+                                requestAnimationFrame(crystallineEffect);
+                            }
+                        };
+                        crystallineEffect();
+                        break;
+                }
+
+                // No need to reset pixel ratio anymore since pixel style is removed
+                if (renderer) {
+                    renderer.domElement.style.imageRendering = 'auto';
+                }
+            }
+        }
+
+        // Swipe handling
+        let touchStartX = 0;
+        const styleContainer = document.getElementById('styleContainer');
+
+        styleContainer.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+        });
+
+        styleContainer.addEventListener('touchend', (e) => {
+            const touchEndX = e.changedTouches[0].clientX;
+            const deltaX = touchEndX - touchStartX;
+
+            if (Math.abs(deltaX) > 50) {
+                if (deltaX > 0 && styleIndex > 0) {
+                    styleIndex--;
+                } else if (deltaX < 0 && styleIndex < styles.length - 1) {
+                    styleIndex++;
+                }
+                updateStyleBackground();
+            }
+        });
+
+        // Mouse swipe for desktop
+        let mouseStartX = 0;
+        let isMouseDragging = false;
+
+        styleContainer.addEventListener('mousedown', (e) => {
+            mouseStartX = e.clientX;
+            isMouseDragging = true;
+        });
+
+        styleContainer.addEventListener('mouseup', (e) => {
+            if (isMouseDragging) {
+                const deltaX = e.clientX - mouseStartX;
+
+                if (Math.abs(deltaX) > 50) {
+                    if (deltaX > 0 && styleIndex > 0) {
+                        styleIndex--;
+                        sounds.swipe();
+                    } else if (deltaX < 0 && styleIndex < styles.length - 1) {
+                        styleIndex++;
+                        sounds.swipe();
+                    }
+                    updateStyleBackground();
+                }
+                isMouseDragging = false;
+            }
+        });
+
+        document.getElementById('confirmStyle').addEventListener('click', () => {
+            const confirmBtn = document.getElementById('confirmStyle');
+            const confirmLabel = confirmBtn.nextElementSibling;
+            const againBtn = document.getElementById('againBtn');
+            const backBtn = document.getElementById('backBtn');
+
+            // Hide confirm button
+            confirmBtn.style.display = 'none';
+            confirmLabel.style.display = 'none';
+
+            // Play celebration sound
+            sounds.celebration();
+
+            // Spin animation
+            if (textMesh) {
+                const startRotation = textMesh.rotation.y;
+                const targetRotation = startRotation + Math.PI * 4;
+                const duration = 800;
+                const startTime = Date.now();
+
+                function spin() {
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const eased = 0.5 - 0.5 * Math.cos(Math.PI * progress);
+
+                    textMesh.rotation.y = startRotation + (targetRotation - startRotation) * eased;
+                    textMesh.scale.set(
+                        1 + 0.2 * Math.sin(progress * Math.PI),
+                        1 + 0.2 * Math.sin(progress * Math.PI),
+                        1 + 0.2 * Math.sin(progress * Math.PI)
+                    );
+
+                    if (progress < 1) {
+                        requestAnimationFrame(spin);
+                    } else {
+                        textMesh.scale.set(1, 1, 1);
+                        rotationSpeed = 0.005;
+                    }
+                }
+
+                rotationSpeed = 0;
+                spin();
+            }
+
+            // Show "Again" and "Back" buttons
+            setTimeout(() => {
+                againBtn.classList.add('show');
+                backBtn.classList.add('show');
+            }, 1000);
+        });
+
+        // Back button functionality
+        document.getElementById('backBtn').addEventListener('click', () => {
+            sounds.buttonClick();
+
+            const againBtn = document.getElementById('againBtn');
+            const backBtn = document.getElementById('backBtn');
+            const confirmBtn = document.getElementById('confirmStyle');
+            const confirmLabel = confirmBtn.nextElementSibling;
+
+            // Hide Again and Back buttons
+            againBtn.classList.remove('show');
+            backBtn.classList.remove('show');
+
+            // Show confirm button again
+            confirmBtn.style.display = 'block';
+            confirmLabel.style.display = 'block';
+
+            // Go back to Screen 1 (first step)
+            setTimeout(() => {
+                sounds.screenTransition();
+                showScreen(1);
+            }, 100);
+        });
+
+        document.getElementById('againBtn').addEventListener('click', () => {
+            sounds.buttonClick();
+
+            // Reset everything
+            nameInput.value = '';
+            document.getElementById('sizeSlider').value = 72;
+            document.getElementById('weightSlider').value = 400;
+            document.getElementById('shadowSlider').value = 50;
+            selectedColor = '#000000';
+            styleIndex = 0;
+            colorCircles.forEach(c => c.element.remove());
+            colorCircles = [];
+
+            const againBtn = document.getElementById('againBtn');
+            const backBtn = document.getElementById('backBtn');
+            const confirmBtn = document.getElementById('confirmStyle');
+            const confirmLabel = confirmBtn.nextElementSibling;
+
+            againBtn.classList.remove('show');
+            backBtn.classList.remove('show');
+            confirmBtn.style.display = 'block';
+            confirmLabel.style.display = 'block';
+
+            setTimeout(() => {
+                sounds.screenTransition();
+                showScreen(1);
+            }, 100);
+        });
+
+        // Handle keyboard enter on input
+        nameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                confirmInput.click();
+            }
+        });
+    </script>
+</body>
+</html>
